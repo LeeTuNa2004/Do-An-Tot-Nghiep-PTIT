@@ -1,0 +1,14 @@
+all:
+  hosts:
+    p_1:
+      ansible_host: 192.168.99.1
+    p_2:
+      ansible_host: 192.168.99.2
+    pe_1:
+      ansible_host: 192.168.99.3
+    pe_2:
+      ansible_host: 192.168.99.4
+    pe_3:
+      ansible_host: 192.168.99.5
+    pe_4:
+      ansible_host: 192.168.99.6

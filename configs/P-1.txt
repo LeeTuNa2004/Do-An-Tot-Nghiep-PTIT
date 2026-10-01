@@ -1,0 +1,54 @@
+enable
+config terminal
+hostname P_1
+ip cef
+
+interface Loopback 0
+  ip address 10.10.10.2 255.255.255.255
+  ip ospf 1 area 0
+  no shutdown
+exit
+
+interface e0/3
+  description link to RR
+  ip address 10.1.1.2 255.255.255.252
+  ip ospf 1 area 0
+  mpls ip
+  no shutdown
+exit
+interface e0/0
+  description link to P_2
+  ip address 10.0.0.1 255.255.255.252
+  ip ospf 1 area 0
+  mpls ip
+  no shutdown
+exit
+interface e0/1
+  description link to PE_1
+  ip address 10.0.1.1 255.255.255.252
+  ip ospf 1 area 0
+  mpls ip
+  no shutdown
+exit
+interface e0/2
+  description link to PE_2
+  ip address 10.0.2.1 255.255.255.252
+  ip ospf 1 area 0
+  mpls ip
+  no shutdown
+exit
+
+
+router ospf 1 
+  router-id 10.10.10.2
+  passive-interface Loopback 0
+exit
+
+username admin privilege 15 secret eve
+ip domain-name lab.local
+crypto key generate rsa modulus 2048
+ip ssh version 2
+line vty 0 4
+  transport input ssh
+  login local
+end

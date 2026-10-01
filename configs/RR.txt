@@ -1,0 +1,59 @@
+enable
+config terminal
+hostname RR
+ip cef
+
+interface Loopback 0
+  ip address 10.10.10.1 255.255.255.255
+  ip ospf 1 area 0
+  no shutdown
+exit
+
+interface e0/0
+  description link to P-1
+  ip address 10.1.1.1 255.255.255.252
+  ip ospf 1 area 0
+  mpls ip
+  no shutdown
+exit
+interface e0/1
+  description link to P-2
+  ip address 10.1.1.5 255.255.255.252
+  ip ospf 1 area 0
+  mpls ip 
+  no shutdown
+exit
+interface e0/2-3
+  no ip address 
+  shutdown
+exit
+
+router ospf 1
+  router-id 10.10.10.1
+  passive-interface Loopback 0
+exit
+
+router bgp 65000
+  neighbor 10.10.10.4 remote-as 65000
+  neighbor 10.10.10.4 update-source Loopback 0
+  neighbor 10.10.10.5 remote-as 65000
+  neighbor 10.10.10.5 update-source Loopback 0
+  neighbor 10.10.10.6 remote-as 65000
+  neighbor 10.10.10.6 update-source Loopback 0
+  neighbor 10.10.10.7 remote-as 65000
+  neighbor 10.10.10.7 update-source Loopback 0
+  address-family vpnv4
+    neighbor 10.10.10.4 activate
+    neighbor 10.10.10.4 send-community both
+    neighbor 10.10.10.4 route-reflector-client
+    neighbor 10.10.10.5 activate
+    neighbor 10.10.10.5 send-community both
+    neighbor 10.10.10.5 route-reflector-client
+    neighbor 10.10.10.6 activate
+    neighbor 10.10.10.6 send-community both
+    neighbor 10.10.10.6 route-reflector-client
+    neighbor 10.10.10.7 activate
+    neighbor 10.10.10.7 send-community both
+    neighbor 10.10.10.7 route-reflector-client
+  exit-address-family
+end
