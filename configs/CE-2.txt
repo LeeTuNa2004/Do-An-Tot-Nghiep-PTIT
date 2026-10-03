@@ -1,0 +1,15 @@
+enable
+config terminal
+hostname CE_2
+ip cef
+
+interface e0/0
+  descryption link to PE_2
+  ip address 192.168.20.2 255.255.255.0
+  ip ospf 10 area 0
+  no shutdown
+exit
+
+router ospf 10
+  network 192.168.20.0 0.0.0.255 area 0
+end

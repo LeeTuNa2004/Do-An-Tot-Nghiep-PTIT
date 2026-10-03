@@ -1,0 +1,20 @@
+{% for customer in l3vpn_customers %}
+{% if inventory_hostname == customer.pe_target %}
+! --- Cau hinh cho khach hàng: {{ customer.name }} ---
+vrf definition {{ customer.name }}
+ rd {{ customer.rd }}
+ route-target export {{ customer.rt }}
+ route-target import {{ customer.rt }}
+!
+interface {{ customer.ce_interface }}
+ no shutdown
+ vrf forwarding {{ customer.name }}
+ ip address {{ customer.ce_ip }}
+!
+router bgp 65000
+ address-family ipv4 vrf {{ customer.name }}
+  redistribute connected
+ exit-address-family
+!
+{% endif %}
+{% endfor %}
