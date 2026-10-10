@@ -1,10 +1,11 @@
 {% for customer in l3vpn_customers %}
-{% if inventory_hostname == customer.pe_target %}
-! --- Cau hinh cho khach hàng: {{ customer.name }} ---
+! --- Cau hinh cho khach hang: {{ customer.name }} ---
 vrf definition {{ customer.name }}
  rd {{ customer.rd }}
  route-target export {{ customer.rt }}
  route-target import {{ customer.rt }}
+ address-family ipv4
+ exit-address-family
 !
 interface {{ customer.ce_interface }}
  no shutdown
@@ -12,9 +13,27 @@ interface {{ customer.ce_interface }}
  ip address {{ customer.ce_ip }}
 !
 router bgp 65000
+ address-family vpnv4
+  neighbor 10.10.10.1 activate
+  neighbor 10.10.10.1 send-community both
+ exit-address-family
+{% if customer.routing_protocol == 'bgp' %}
  address-family ipv4 vrf {{ customer.name }}
+  neighbor {{ customer.customer_ce_ip }} remote-as {{ customer.customer_asn }}
+  neighbor {{ customer.customer_ce_ip }} activate
   redistribute connected
  exit-address-family
+!
+{% elif customer.routing_protocol == 'ospf' %}
+ address-family ipv4 vrf {{ customer.name }}
+  redistribute ospf {{ customer.customer_ospf_process }} match internal external 1 external 2
+ exit-address-family
+!
+router ospf {{ customer.customer_ospf_process }} vrf {{ customer.name }}
+ redistribute bgp 65000 subnets
+!
+{% elif customer.routing_protocol == 'static' %}
+ip route vrf {{ customer.name }} 0.0.0.0 0.0.0.0 {{ customer.customer_ce_ip }}
 !
 {% endif %}
 {% endfor %}

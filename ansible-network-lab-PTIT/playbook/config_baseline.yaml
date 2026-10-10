@@ -1,20 +1,14 @@
 ---
-- name: Cau hinh co ban cho toan bo Router
+- name: Config baseline
   hosts: all
   gather_facts: false
 
   tasks:
-    - name: Cau hinh Banner canh bao truy cap
+    - name: Config banner motd
       cisco.ios.ios_banner:
         banner: motd
         text: Hello Do An Tot Nghiep
         state: present
-
-    - name: Cau hình Timezone (+7)
-      cisco.ios.ios_command:
-        commands:
-          - clock timezone ICT 7
-          - ntp server 192.168.99.2
 
     - name: Luu cau hinh vao Startup-Config
       cisco.ios.ios_config:

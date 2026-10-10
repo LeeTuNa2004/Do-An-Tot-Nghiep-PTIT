@@ -1,0 +1,19 @@
+---
+- name: Config DNS
+  hosts: all
+  gather_facts: false
+
+  vars:
+    dns_servers:
+      - 8.8.8.8
+      - 8.8.4.4
+
+  tasks:
+    - name: Config DNS
+      cisco.ios.ios_config:
+        lines:
+          - ip name-server {{ dns_servers | join(' ') }}
+    
+    - name: Luu cau hinh vao Startup-Config
+      cisco.ios.ios_config:
+        save_when: modified

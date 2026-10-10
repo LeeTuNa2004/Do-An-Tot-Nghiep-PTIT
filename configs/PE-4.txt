@@ -20,6 +20,7 @@ exit
 router ospf 1
   router-id 10.10.10.7
   passive-interface Loopback 0
+  network 192.168.99.0 0.0.0.255 area 0
 exit
 
 router bgp 65000
@@ -31,6 +32,7 @@ username admin privilege 15 secret eve
 ip domain-name lab.local
 crypto key generate rsa modulus 2048
 ip ssh version 2
+ip ssh source-interface Loopback0
 line vty 0 4
   transport input ssh
   login local

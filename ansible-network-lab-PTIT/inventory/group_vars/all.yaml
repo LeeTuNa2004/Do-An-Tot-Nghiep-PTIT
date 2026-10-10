@@ -3,18 +3,10 @@ ansible_user: admin
 ansible_password: eve
 ansible_network_os: cisco.ios.ios
 ansible_connection: ansible.netcommon.network_cli
+ansible_ssh_common_args: '-o StrictHostKeyChecking=no'
 
-l3vpn_customers:
-  - name: "Khach_Hang_A"
-    pe_target: "pe_1"               
-    rd: "65000:100"
-    rt: "65000:100"
-    ce_interface: "Ethernet0/0"  
-    ce_ip: "192.168.10.1/24"
-
-  - name: "Lee_TuNa2004"
-    pe_target: "pe_2"               
-    rd: "65000:200"
-    rt: "65000:200"
-    ce_interface: "Ethernet0/0"  
-    ce_ip: "192.168.20.1/24"
+rr_clients:
+  - 10.10.10.4
+  - 10.10.10.5
+  - 10.10.10.6
+  - 10.10.10.7

@@ -1,46 +1,20 @@
 ---
-- name: Trien khai L3VPN dong phan theo tung Router PE tuong ung
-  hosts: pe_1, pe_2, pe_3, pe_4
+- name: 1. Tu dong cau hinh Route Reflector
+  hosts: rr
   gather_facts: false
-  connection: ansible.netcommon.network_cli
 
   tasks:
-    - name: 1. Khoi tao VRF va cau hinh RD, RT tren dung PE tuong ung
-      cisco.ios.ios_vrf:
-        name: "{{ item.name }}"
-        rd: "{{ item.rd }}"
-        route_export:
-          - "{{ item.rt }}"
-        route_import:
-          - "{{ item.rt }}"
-      loop: "{{ l3vpn_customers }}"
-      when: inventory_hostname == item.pe_target
-
-    - name: 2. Dua cong giao dien vao khong gian VRF 
+    - name: Day cau hinh VPNv4 RR-Client xuong RR
       cisco.ios.ios_config:
-        lines:
-          - vrf forwarding {{ item.name }}
-        parents:
-          - interface {{ item.ce_interface }}
-      loop: "{{ l3vpn_customers }}"
-      when: inventory_hostname == item.pe_target
+        src: ../templates/rr_config.j2
 
-    - name: 2.1. Gan dia chi IP cho cong ket noi CE
-      cisco.ios.ios_l3_interfaces:
-        config:
-          - name: "{{ item.ce_interface }}"
-            ipv4:
-              - address: "{{ item.ce_ip }}"
-        state: merged
-      loop: "{{ l3vpn_customers }}"
-      when: inventory_hostname == item.pe_target
+- name: 2. Tu dong cau hình L3VPN cho PE duoc chi dinh
+  hosts: pe_routers
+  gather_facts: false
 
-    - name: 3. Bat phan phoi BGP VPNv4 cho VRF cua khach hang
+  tasks:
+    - name: Day cau hinh VRF, Interface va CE-PE xuong PE
       cisco.ios.ios_config:
-        lines:
-          - address-family ipv4 vrf {{ item.name }}
-          - redistribute connected
-        parents:
-          - router bgp 65000
-      loop: "{{ l3vpn_customers }}"
-      when: inventory_hostname == item.pe_target
+        lines: "{{ lookup('template', '../templates/pe_config.j2').splitlines() }}"
+      when: l3vpn_customers is defined and l3vpn_customers | length > 0
+      save_when: never

@@ -1,3 +1,4 @@
+import os
 import subprocess
 import yaml
 import streamlit as st
@@ -17,7 +18,7 @@ st.write(
 with st.form("l3vpn_form"):
   st.subheader("1. Chọn Router PE")
   pe_router = st.selectbox(
-      "Chọn thiết bị PE đích trong EVE-NG:", ["pe1", "pe2"]
+      "Chọn thiết bị PE đích trong EVE-NG:", ["pe_1", "pe_2", "pe_3", "pe_4"]
   )
 
   st.subheader("2. Thông tin VRF & Khách hàng")
@@ -32,60 +33,97 @@ with st.form("l3vpn_form"):
     ce_mask = st.text_input("Subnet Mask", value="255.255.255.0")
 
   st.subheader("3. Thông tin định tuyến phía CE")
+  # Cho phép chọn giao thức định tuyến PE-CE
+  routing_protocol = st.selectbox(
+      "Giao thức định tuyến PE-CE:", ["BGP", "Static"]
+  )
+
   col3, col4 = st.columns(2)
   with col3:
     customer_ce_ip = st.text_input("IP của CE Router", value="192.168.10.2")
   with col4:
-    customer_asn = st.number_input(
-        "ASN của Khách hàng", min_value=1, max_value=65535, value=65100
-    )
+    # Chỉ cho phép nhập ASN nếu chọn BGP, nếu Static thì ẩn hoặc gán giá trị mặc định
+    if routing_protocol == "BGP":
+      customer_asn = st.number_input(
+          "ASN của Khách hàng", min_value=1, max_value=65535, value=65100
+      )
+    else:
+      customer_asn = 0  # Hoặc None nếu khách hàng dùng Static Route
+      st.info("Khách hàng dùng Static Route, không cần cấu hình ASN.")
 
   # Nút bấm Launch
   submitted = st.form_submit_button("🚀 Launch / Triển khai L3VPN")
 
   if submitted:
-    # Bước 1: Đóng gói dữ liệu từ Form thành file YAML động cho Ansible
-    var_data = {
-        "target_pe": pe_router,
-        "customer_vrf": customer_vrf,
-        "customer_rd": customer_rd,
-        "customer_rt_import": customer_rt,
-        "customer_rt_export": customer_rt,
-        "ce_interface": ce_interface,
-        "ce_ip_address": ce_ip,
-        "customer_subnet_mask": ce_mask,
-        "customer_ce_ip": customer_ce_ip,
-        "customer_asn": int(customer_asn),
-    }
+    # Bước 1: Xác định đường dẫn file host_vars tương ứng với PE được chọn
+    host_var_file = f"host_vars/{pe_router}.yaml"
 
-    # Ghi đè file biến tạm thời
-    with open("dynamic_vars.yaml", "w") as f:
-      yaml.dump(var_data, f)
+    # Bước 2: Đọc file host_vars hiện tại (nếu có) để kiểm tra trùng lặp
+    existing_customers = []
+    if os.path.exists(host_var_file):
+      with open(host_var_file, "r") as f:
+        data = yaml.safe_load(f)
+        if data and "l3vpn_customers" in data:
+          existing_customers = data["l3vpn_customers"]
 
-    st.info(
-        f"⏳ Đang thực thi Ansible Playbook cấu hình cho {customer_vrf} trên"
-        f" {pe_router}..."
-    )
+    # Bước 3: Kiểm tra xem tên khách hàng / VRF đã tồn tại trên PE này chưa
+    is_duplicate = False
+    for cust in existing_customers:
+      if cust.get("name") == customer_vrf:
+        is_duplicate = True
+        break
 
-    # Bước 2: Gọi lệnh chạy ansible-playbook ngầm bằng Python
-    try:
-      cmd = [
-          "ansible-playbook",
-          "-i",
-          "inventory.yaml",
-          "deploy_l3vpn.yaml",
-          "-e",
-          "@dynamic_vars.yaml",
-      ]
-      result = subprocess.run(cmd, capture_output=True, text=True, check=True)
-
-      # Bước 3: Hiển thị kết quả trả về từ Ansible
-      st.success(
-          "🎉 Triển khai dịch vụ L3VPN thành công rực rỡ! Kiểm tra log bên"
-          " dưới:"
+    if is_duplicate:
+      st.error(
+          f"❌ Lỗi: Tên khách hàng / VRF '{customer_vrf}' đã tồn tại trên thiết"
+          f" bị {pe_router}. Vui lòng nhập tên khác!"
       )
-      st.code(result.stdout, language="bash")
+    else:
+      # Bước 4: Đóng gói thông tin khách hàng mới
+      new_customer = {
+          "name": customer_vrf,
+          "rd": customer_rd,
+          "rt": customer_rt,
+          "ce_interface": ce_interface,
+          "ce_ip": f"{ce_ip}/{ce_mask}",
+          "customer_ce_ip": customer_ce_ip,
+          "routing_protocol": routing_protocol.lower(),
+      }
 
-    except subprocess.CalledProcessError as e:
-      st.error("❌ Triển khai thất bại! Vui lòng kiểm tra lại log lỗi:")
-      st.code(e.stderr, language="bash")
+      # Chỉ thêm trường customer_asn nếu dùng BGP
+      if routing_protocol == "BGP":
+        new_customer["customer_asn"] = int(customer_asn)
+
+      existing_customers.append(new_customer)
+
+      # Ghi đè cập nhật lại file host_vars tương ứng
+      host_data = {"l3vpn_customers": existing_customers}
+      with open(host_var_file, "w") as f:
+        yaml.dump(host_data, f, sort_keys=False)
+
+      st.info(
+          f"⏳ Đang thực thi Ansible Playbook cấu hình cho {customer_vrf} trên"
+          f" {pe_router}..."
+      )
+
+      # Bước 5: Gọi lệnh chạy ansible-playbook nhắm chính xác vào host được chọn
+      # Gọi lệnh chạy Ansible Playbook tổng (Cấu hình RR trước, sau đó cấu hình PE được chọn)
+      try:
+        cmd = [
+            "ansible-playbook",
+            "-i",
+            "inventory/hosts.yaml",
+            "playbook/deploy_all.yaml",
+            "--limit",
+            f"rr_routers,{pe_router}",
+        ]
+        result = subprocess.run(cmd, capture_output=True, text=True, check=True)
+
+        st.success(
+            "🎉 Triển khai đồng bộ RR và PE thành công rực rỡ! Kiểm tra log bên dưới:"
+        )
+        st.code(result.stdout, language="bash")
+
+      except subprocess.CalledProcessError as e:
+        st.error("❌ Triển khai thất bại! Vui lòng kiểm tra lại log lỗi:")
+        st.code(e.stderr, language="bash")

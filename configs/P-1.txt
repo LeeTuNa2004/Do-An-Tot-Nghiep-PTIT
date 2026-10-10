@@ -48,6 +48,7 @@ username admin privilege 15 secret eve
 ip domain-name lab.local
 crypto key generate rsa modulus 2048
 ip ssh version 2
+ip ssh source-interface Loopback0
 line vty 0 4
   transport input ssh
   login local

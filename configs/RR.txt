@@ -42,18 +42,14 @@ router bgp 65000
   neighbor 10.10.10.6 update-source Loopback 0
   neighbor 10.10.10.7 remote-as 65000
   neighbor 10.10.10.7 update-source Loopback 0
-  address-family vpnv4
-    neighbor 10.10.10.4 activate
-    neighbor 10.10.10.4 send-community both
-    neighbor 10.10.10.4 route-reflector-client
-    neighbor 10.10.10.5 activate
-    neighbor 10.10.10.5 send-community both
-    neighbor 10.10.10.5 route-reflector-client
-    neighbor 10.10.10.6 activate
-    neighbor 10.10.10.6 send-community both
-    neighbor 10.10.10.6 route-reflector-client
-    neighbor 10.10.10.7 activate
-    neighbor 10.10.10.7 send-community both
-    neighbor 10.10.10.7 route-reflector-client
-  exit-address-family
+exit
+
+username admin privilege 15 secret eve
+ip domain-name lab.local
+crypto key generate rsa modulus 2048
+ip ssh version 2
+ip ssh source-interface Loopback0
+line vty 0 4
+  transport input ssh
+  login local
 end
