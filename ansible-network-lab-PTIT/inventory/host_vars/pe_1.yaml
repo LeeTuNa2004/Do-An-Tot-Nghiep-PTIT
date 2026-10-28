@@ -21,6 +21,6 @@ l3vpn_customers:
     rd: "65000:300"
     rt: "65000:300"
     ce_interface: "Ethernet1/1"
-    ce_ip: "192.168.30.1/24"
+    ce_ip: "192.168.30.1 255.255.255.0"
     customer_ce_ip: "192.168.30.2"
     routing_protocol: "static"

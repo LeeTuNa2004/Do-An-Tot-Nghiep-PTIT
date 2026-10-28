@@ -17,6 +17,7 @@ router bgp 65000
   neighbor 10.10.10.1 activate
   neighbor 10.10.10.1 send-community both
  exit-address-family
+
 {% if customer.routing_protocol == 'bgp' %}
  address-family ipv4 vrf {{ customer.name }}
   neighbor {{ customer.customer_ce_ip }} remote-as {{ customer.customer_asn }}
@@ -25,12 +26,13 @@ router bgp 65000
  exit-address-family
 !
 {% elif customer.routing_protocol == 'ospf' %}
- address-family ipv4 vrf {{ customer.name }}
-  redistribute ospf {{ customer.customer_ospf_process }} match internal external 1 external 2
- exit-address-family
-!
-router ospf {{ customer.customer_ospf_process }} vrf {{ customer.name }}
+! --- Cau hinh OSPF PE-CE tren VRF ---
+router ospf {{ customer.customer_ospf_process | default(1) }} vrf {{ customer.name }}
  redistribute bgp 65000 subnets
+!
+ address-family ipv4 vrf {{ customer.name }}
+  redistribute ospf {{ customer.customer_ospf_process | default(1) }} metric 10 subnets
+ exit-address-family
 !
 {% elif customer.routing_protocol == 'static' %}
 ip route vrf {{ customer.name }} 0.0.0.0 0.0.0.0 {{ customer.customer_ce_ip }}

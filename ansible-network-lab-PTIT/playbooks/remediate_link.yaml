@@ -1,0 +1,30 @@
+---
+- name: Self-Healing Network - Link Failure Remediation
+  hosts: "{{ target_host }}"
+  gather_facts: false
+  connection: ansible.netcommon.network_cli
+  
+  tasks:
+    - name: In thông báo ghi log sự cố nhận từ Zabbix
+      debug:
+        msg: "⚠️ [SELF-HEALING] Phát hiện sự cố trên {{ target_host }}. Lý do: {{ alert_reason }}"
+
+    - name: Vô hiệu hóa cổng mạng bị lỗi (Shutdown interface chính)
+      cisco.ios.ios_config:
+        lines:
+          - shutdown
+        parents: "interface Ethernet0/1"
+      when: "'Ethernet0/1' in alert_reason"
+
+    - name: Kích hoạt cổng dự phòng hoặc cấu hình lại đường đi (Fallback interface)
+      cisco.ios.ios_config:
+        lines:
+          - no shutdown
+          - description BACKUP_LINK_ACTIVATED
+        parents: "interface Ethernet0/2"
+      when: "'Ethernet0/1' in alert_reason"
+
+    - name: Lưu cấu hình xuống thiết bị (Write memory)
+      cisco.ios.ios_command:
+        commands:
+          - write memory
