@@ -1,0 +1,35 @@
+! --- Cau hinh cho khach hang: {{ customer.name }} ---
+vrf definition {{ customer.name }}
+ rd {{ customer.rd }}
+ route-target export {{ customer.rt }}
+ route-target import {{ customer.rt }}
+ address-family ipv4
+ exit-address-family
+!
+interface {{ customer.ce_interface }}
+ no shutdown
+ vrf forwarding {{ customer.name }}
+ ip address {{ customer.ce_ip }}
+exit
+!
+router bgp {{ bgp_as | default(65000) }}
+ address-family ipv4 vrf {{ customer.name }}
+{% if customer.routing_protocol == 'bgp' %}
+  neighbor {{ customer.customer_ce_ip }} remote-as {{ customer.customer_asn | default(65100) }}
+  neighbor {{ customer.customer_ce_ip }} activate
+  redistribute connected
+{% elif customer.routing_protocol == 'ospf' %}
+  redistribute ospf {{ customer.customer_ospf_process }} metric 10
+{% elif customer.routing_protocol == 'static' %}
+  redistribute static
+{% endif %}
+ exit-address-family
+!
+{% if customer.routing_protocol == 'ospf' %}
+router ospf {{ customer.customer_ospf_process }} vrf {{ customer.name }}
+ redistribute bgp {{ bgp_as | default(65000) }} subnets
+!
+{% elif customer.routing_protocol == 'static' %}
+ip route vrf {{ customer.name }} 0.0.0.0 0.0.0.0 {{ customer.customer_ce_ip }}
+!
+{% endif %}

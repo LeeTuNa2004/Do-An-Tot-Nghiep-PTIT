@@ -7,14 +7,21 @@
     - name: Day cau hinh VPNv4 RR-Client xuong RR
       cisco.ios.ios_config:
         src: ../templates/rr_config.j2
+        save_when: never
 
-- name: 2. Tu dong cau hình L3VPN cho PE duoc chi dinh
+- name: 2. Tu dong cau hinh L3VPN cho PE duoc chi dinh
   hosts: pe_routers
   gather_facts: false
 
   tasks:
-    - name: Day cau hinh VRF, Interface va CE-PE xuong PE
+    # Day tung khach hang mot lan: ios_config se gop cac dong trung noi dung
+    # (router bgp, exit, no shutdown, ip address...) khi gom nhieu khach vao
+    # cung mot lan chay, lam hong cau truc lenh tu khach hang thu hai tro di.
+    - name: Day cau hinh VRF, Interface va CE-PE xuong PE (tung khach hang)
       cisco.ios.ios_config:
-        lines: "{{ lookup('template', '../templates/pe_config.j2').splitlines() }}"
-      when: l3vpn_customers is defined and l3vpn_customers | length > 0
-      save_when: never
+        lines: "{{ lookup('template', '../templates/pe_customer.j2').splitlines() }}"
+        save_when: never
+      loop: "{{ l3vpn_customers | default([]) }}"
+      loop_control:
+        loop_var: customer
+        label: "{{ customer.name }}"
