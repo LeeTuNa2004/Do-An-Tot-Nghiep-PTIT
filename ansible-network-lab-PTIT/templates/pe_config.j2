@@ -1,41 +1,11 @@
-{% for customer in l3vpn_customers %}
-! --- Cau hinh cho khach hang: {{ customer.name }} ---
-vrf definition {{ customer.name }}
- rd {{ customer.rd }}
- route-target export {{ customer.rt }}
- route-target import {{ customer.rt }}
- address-family ipv4
- exit-address-family
-!
-interface {{ customer.ce_interface }}
- no shutdown
- vrf forwarding {{ customer.name }}
- ip address {{ customer.ce_ip }}
-!
-router bgp 65000
+{% set rr_ip = hostvars['rr'].ansible_host %}
+! --- Cau hinh MP-BGP (VPNv4) tu PE ve RR ---
+router bgp {{ bgp_as | default(65000) }}
+ neighbor {{ rr_ip }} remote-as {{ bgp_as | default(65000) }}
+ neighbor {{ rr_ip }} update-source Loopback0
+ !
  address-family vpnv4
-  neighbor 10.10.10.1 activate
-  neighbor 10.10.10.1 send-community both
- exit-address-family
-
-{% if customer.routing_protocol == 'bgp' %}
- address-family ipv4 vrf {{ customer.name }}
-  neighbor {{ customer.customer_ce_ip }} remote-as {{ customer.customer_asn }}
-  neighbor {{ customer.customer_ce_ip }} activate
-  redistribute connected
+  neighbor {{ rr_ip }} activate
+  neighbor {{ rr_ip }} send-community both
  exit-address-family
 !
-{% elif customer.routing_protocol == 'ospf' %}
-! --- Cau hinh OSPF PE-CE tren VRF ---
-router ospf {{ customer.customer_ospf_process | default(1) }} vrf {{ customer.name }}
- redistribute bgp 65000 subnets
-!
- address-family ipv4 vrf {{ customer.name }}
-  redistribute ospf {{ customer.customer_ospf_process | default(1) }} metric 10 subnets
- exit-address-family
-!
-{% elif customer.routing_protocol == 'static' %}
-ip route vrf {{ customer.name }} 0.0.0.0 0.0.0.0 {{ customer.customer_ce_ip }}
-!
-{% endif %}
-{% endfor %}

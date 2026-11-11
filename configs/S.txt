@@ -15,26 +15,3 @@ line vty 0 4
   transport input ssh
   login local
 end
-
-snmp-server community public RO
-snmp-server location "CISCO-LAB"
-snmp-server contact "Admin-Tuan"
-snmp-server enable traps snmp authentication linkdown linkup coldstart warmstart
-snmp-server host 10.10.10.10 version 2c public
-logging host 10.10.10.10
-
-snmp-server community public RO
-snmp-server community private RW
-snmp-server location "CISCO-LAB"
-snmp-server contact "Admin-Tuan"
-snmp-server enable traps snmp authentication linkdown linkup coldstart warmstart
-snmp-server host 10.10.10.10 version 2c public
-logging host 10.10.10.10
-logging trap warnings
-service timestamps log datetime msec
-snmp-server enable traps ospf state-change
-snmp-server enable traps ospf errors
-snmp-server enable traps cpu threshold
-snmp-server enable traps syslog
-
-

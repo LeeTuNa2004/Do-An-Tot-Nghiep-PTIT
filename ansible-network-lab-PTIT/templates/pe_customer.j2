@@ -10,16 +10,20 @@ interface {{ customer.ce_interface }}
  no shutdown
  vrf forwarding {{ customer.name }}
  ip address {{ customer.ce_ip }}
+{% if customer.routing_protocol == 'ospf' %}
+ ip ospf {{ customer.customer_ospf_process }} area 0
+{% endif %}
 exit
 !
 router bgp {{ bgp_as | default(65000) }}
  address-family ipv4 vrf {{ customer.name }}
+  redistribute connected
 {% if customer.routing_protocol == 'bgp' %}
   neighbor {{ customer.customer_ce_ip }} remote-as {{ customer.customer_asn | default(65100) }}
   neighbor {{ customer.customer_ce_ip }} activate
-  redistribute connected
+  neighbor {{ customer.customer_ce_ip }} as-override
 {% elif customer.routing_protocol == 'ospf' %}
-  redistribute ospf {{ customer.customer_ospf_process }} metric 10
+  redistribute ospf {{ customer.customer_ospf_process }} metric 10 match internal external 1 external 2
 {% elif customer.routing_protocol == 'static' %}
   redistribute static
 {% endif %}
@@ -30,6 +34,8 @@ router ospf {{ customer.customer_ospf_process }} vrf {{ customer.name }}
  redistribute bgp {{ bgp_as | default(65000) }} subnets
 !
 {% elif customer.routing_protocol == 'static' %}
-ip route vrf {{ customer.name }} 0.0.0.0 0.0.0.0 {{ customer.customer_ce_ip }}
+{% for net in customer.customer_networks | default([]) %}
+ip route vrf {{ customer.name }} {{ net.network }} {{ net.mask }} {{ customer.customer_ce_ip }}
+{% endfor %}
 !
 {% endif %}

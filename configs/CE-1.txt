@@ -6,10 +6,29 @@ ip cef
 interface e0/0
   descryption link to PE_1
   ip address 192.168.10.2 255.255.255.0
-  ip ospf 10 area 0
   no shutdown
 exit
 
+interface e0/1
+  description link to Client
+  ip address 192.168.1.1 255.255.255.0
+  no shutdown
+exit
+
+interface Loopback 0
+  ip address 1.1.1.1 255.255.255.255
+  no shutdown
+exit
+
+ip dhcp excluded-address 192.168.1.1 192.168.1.10
+ip dhcp pool Client
+  network 192.168.1.0 255.255.255.0
+  default-router 192.168.1.1
+  dns-server 8.8.8.8
+exit
+
 router ospf 10
+  router-id 1.1.1.1
+  network 192.168.1.0 0.0.0.255 area 0
   network 192.168.10.0 0.0.0.255 area 0
 end

@@ -1,0 +1,10 @@
+---
+- name: Configure SNMP and Logging on Cisco Devices
+  hosts: all
+  gather_facts: false
+
+  tasks:
+    - name: Push SNMP and Logging configuration
+      cisco.ios.ios_config:
+        lines: "{{ snmp_commands }}"
+        save_when: modified

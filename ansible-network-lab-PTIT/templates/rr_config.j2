@@ -1,15 +1,17 @@
 ! --- Cau hinh Route Reflector (BGP VPNv4) ---
 router bgp {{ bgp_as | default(65000) }}
  bgp log-neighbor-changes
- {% for pe_ip in rr_clients %}
+ no bgp default route-target filter
+{% for pe_ip in rr_clients %}
  neighbor {{ pe_ip }} remote-as {{ bgp_as | default(65000) }}
- {% endfor %}
+ neighbor {{ pe_ip }} update-source Loopback0
+{% endfor %}
  !
  address-family vpnv4
- {% for pe_ip in rr_clients %}
+{% for pe_ip in rr_clients %}
   neighbor {{ pe_ip }} activate
   neighbor {{ pe_ip }} send-community both
   neighbor {{ pe_ip }} route-reflector-client
- {% endfor %}
+{% endfor %}
  exit-address-family
 !
