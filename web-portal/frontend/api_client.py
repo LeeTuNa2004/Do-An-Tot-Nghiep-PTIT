@@ -1,16 +1,18 @@
-# Chuyen goi API, khong dinh dang gi toi giao dien Web
-import requests
+import sys
+from pathlib import Path
 
-# Goi API lay thong tin cong viec theo ID va tra ve dang Dict
-def lay_thong_tin_todo(todo_id, timeout = 5):
-    url = f"https://jsonplaceholder.typicode.com/todos/{todo_id}"
-    response = requests.get(url, timeout=timeout)
-    response.raise_for_status()
-    return response.json()
+BACKEND_DIR = Path(__file__).resolve().parent.parent / "backend"
+if str(BACKEND_DIR) not in sys.path:
+    sys.path.insert(0, str(BACKEND_DIR))
 
-# Goi API lay danh sach cong viec co gioi han so dong (tra ve List cac Dict)
-def lay_danh_sach_todos(gioi_han = 5, timeout = 5):
-    url = f"https://jsonplaceholder.typicode.com/todos?_limit={gioi_han}"
-    response = requests.get(url, timeout=timeout)
-    response.raise_for_status()
-    return response.json()
+from ansible_run import deploy_customer
+
+def send_deploy_request(payload):
+    pe_router = payload.get("pe_router", "")
+    if not pe_router:
+        return False, "Thieu thong tin pe_router trong payload.", ""
+    customer = {}
+    for key, value in payload.items():
+        if key != "pe_router":
+            customer[key] = value
+    return deploy_customer(pe_router, customer)
