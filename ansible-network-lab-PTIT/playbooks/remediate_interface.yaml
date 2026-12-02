@@ -1,0 +1,33 @@
+---
+- name: Remediate Down Interface on Cisco Router
+  hosts: "{{ target_host }}"
+  gather_facts: false
+
+  vars:
+    # Trích xuất tên interface từ chuỗi trigger của Zabbix (VD: "Interface Ethernet0/1: Link down")
+    intf_name: "{{ trigger_info | regex_search('(GigabitEthernet|FastEthernet|Ethernet)[0-9/]+') }}"
+
+  tasks:
+    - name: Verify extracted interface name
+      ansible.builtin.assert:
+        that:
+          - intf_name is defined
+          - intf_name | length > 0
+        fail_msg: "Không trích xuất được tên interface từ trigger: {{ trigger_info }}"
+
+    - name: Re-enable the down interface
+      cisco.ios.ios_interfaces:
+        config:
+          - name: "{{ intf_name }}"
+            enabled: true
+        state: merged
+      register: config_result
+
+    - name: Save running configuration if changed
+      cisco.ios.ios_config:
+        save_when: modified
+      when: config_result.changed
+
+    - name: Log remediation result
+      ansible.builtin.debug:
+        msg: "Đã khôi phục {{ intf_name }} trên {{ target_host }} (Zabbix Event ID: {{ event_id }})"

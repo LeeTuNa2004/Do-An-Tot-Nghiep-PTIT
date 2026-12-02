@@ -24,3 +24,6 @@ snmp_commands:
   - snmp-server enable traps ospf state-change
   - snmp-server enable traps ospf errors
   - snmp-server enable traps syslog
+
+clock_commands:
+  - clock timezone ICT 7 0

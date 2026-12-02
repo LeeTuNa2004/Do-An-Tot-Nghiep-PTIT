@@ -1,0 +1,22 @@
+---
+- name: Listen for Zabbix Problem events and trigger remediation
+  hosts: all
+  sources:
+    - ansible.eda.webhook:
+        host: 0.0.0.0
+        port: 5001
+
+  rules:
+    # Lọc đúng sự cố Problem (event_value == "1") liên quan đến Interface down
+    - name: Auto-remediate Cisco interface down
+      condition: >
+        event.payload.event_value == "1" and
+        event.payload.trigger_name is search("Interface .* Link down", ignorecase=true)
+      action:
+        run_playbook:
+          name: remediate_interface.yaml
+          set_facts: true
+          extra_vars:
+            target_host: "{{ event.payload.host_host }}"
+            trigger_info: "{{ event.payload.trigger_name }}"
+            event_id: "{{ event.payload.event_id }}"
