@@ -1,0 +1,29 @@
+---
+- name: Lang nghe su co tu Zabbix va tu dong khoi phuc MP-BGP VPNv4
+  hosts: all
+  sources:
+    - ansible.eda.webhook:
+        host: 0.0.0.0
+        port: 5001
+
+  rules:
+    - name: Tu dong sua loi rot phien BGP VPNv4 tu phia PE
+      condition: >
+        event.payload.event_value == 1 and
+        "remediate_vpnv4" in event.payload.event_tags.eda_action
+      action:
+        run_playbook:
+          name: playbooks/remediate_bgp.yaml
+          extra_vars:
+            target_host: "{{ event.payload.host_host}}"
+
+    - name: Tu dong khoi phuc phien BGP cho PE tren Route Reflector
+      condition: >
+        event.payload.event_value == 1 and
+        "remediate_rr" in event.payload.event_tags.eda_action
+      action:
+        run_playbook:
+          name: playbooks/remediate_bgp_rr.yaml
+          extra_vars:
+            target_host: "{{ event.payload.host_host }}"
+            trigger_name: "{{ event.payload.event_name | default('') }}"

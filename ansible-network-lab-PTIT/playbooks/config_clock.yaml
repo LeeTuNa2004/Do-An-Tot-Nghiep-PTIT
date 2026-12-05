@@ -10,7 +10,6 @@
     - name: Configure clock timezone ICT (+07)
       cisco.ios.ios_config:
         lines: "{{ clock_commands }}"
-      register: tz_cfg
 
     - name: Set router clock to current control node time
       cisco.ios.ios_command:
@@ -20,7 +19,6 @@
     - name: Save running-config to startup-config
       cisco.ios.ios_config:
         save_when: always
-      when: tz_cfg.changed | default(false)
 
     - name: Verify clock after configuration
       cisco.ios.ios_command:

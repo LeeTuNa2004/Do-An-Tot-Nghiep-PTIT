@@ -1,0 +1,48 @@
+---
+- name: Khoi phuc phien MP-BGP VPNv4 tren Router Reflector
+  hosts: "{{ target_host | lower }}"
+  gather_facts: false
+
+  vars:
+    bgp_as: "65000"
+    peer_ip_map:
+      PE_1: "10.10.10.4"
+      PE_2: "10.10.10.5"
+      PE_3: "10.10.10.6"
+      PE_4: "10.10.10.7"
+    detected_pe: >-
+      {{
+        'PE_1' if 'PE_1' in (trigger_name | default('')) or '10.10.10.4' in (trigger_name | default('')) else
+        'PE_2' if 'PE_2' in (trigger_name | default('')) or '10.10.10.5' in (trigger_name | default('')) else
+        'PE_3' if 'PE_3' in (trigger_name | default('')) or '10.10.10.6' in (trigger_name | default('')) else
+        'PE_4' if 'PE_4' in (trigger_name | default('')) or '10.10.10.7' in (trigger_name | default('')) else
+        ''
+      }}
+    target_peer_ip: "{{ peer_ip_map[detected_pe] | default('') }}"
+  
+  tasks:
+    - name: 1. Kiem tra xac dinh duoc IP neighbor PE can khoi phuc tren RR
+      ansible.builtin.assert:
+        that:
+          - target_peer_ip | length > 0
+        fail_msg: "Khong xac dinh duoc IP PE tu du lieu su kien Zabbix (trigger_name: {{ trigger_name | default('N/A') }})."
+    
+    - name: 2. Bat lai phien BGP neighhor toi PE tren Route Reflector
+      cisco.ios.ios_config:
+        parents: "router bgp {{ bgp_as }}"
+        lines:
+          - "no neighbor {{ target_peer_ip }} shutdown"
+
+    - name: 3. Cho 5 giay de phien BGP thiet lap lai
+      ansible.builtin.pause:
+        seconds: 5
+
+    - name: 4. Kiem tra lai trang thai BGP neighbor tren RR
+      cisco.ios.ios_command:
+        commands:
+          - "show bgp all summary"
+      register: bgp_rr_output
+
+    - name: 5. In ket qua xac nhan ra man hinh
+      ansible.builtin.debug:
+        var: bgp_rr_output.stdout_lines
