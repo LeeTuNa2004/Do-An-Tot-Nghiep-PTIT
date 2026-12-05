@@ -5,6 +5,7 @@
 
   vars:
     bgp_as: "65000"
+    source_intf: "Loopback0"
     peer_ip_map:
       PE_1: "10.10.10.4"
       PE_2: "10.10.10.5"
@@ -31,18 +32,30 @@
       cisco.ios.ios_config:
         parents: "router bgp {{ bgp_as }}"
         lines:
+          - "neighbor {{ target_peer_ip }} remote-as {{ bgp_as }}"
+          - "neighbor {{ target_peer_ip }} update-source {{ source_intf }}"
           - "no neighbor {{ target_peer_ip }} shutdown"
 
-    - name: 3. Cho 5 giay de phien BGP thiet lap lai
+    - name: 3. Chuan hoa cau hinh Address-family VPNv4 va Route-Reflector-Client
+      cisco.ios.ios_config:
+        parents:
+          - "router bgp {{ bgp_as }}"
+          - "address-family vpnv4"
+        lines:
+          - "neighbor {{ target_peer_ip }} activate"
+          - "neighbor {{ target_peer_ip }} send-community both"
+          - "neighbor {{ target_peer_ip }} route-reflector-client"
+
+    - name: 4. Cho 5 giay de phien BGP thiet lap lai
       ansible.builtin.pause:
         seconds: 5
 
-    - name: 4. Kiem tra lai trang thai BGP neighbor tren RR
+    - name: 5. Kiem tra lai trang thai BGP neighbor tren RR
       cisco.ios.ios_command:
         commands:
-          - "show bgp all summary"
+          - "show bgp vpnv4 unicast all summary"
       register: bgp_rr_output
 
-    - name: 5. In ket qua xac nhan ra man hinh
+    - name: 6. In ket qua xac nhan ra man hinh
       ansible.builtin.debug:
         var: bgp_rr_output.stdout_lines

@@ -6,24 +6,36 @@
   vars:
     rr_ip: "10.10.10.1"
     bgp_as: "65000"
+    source_intf: "Loopback0"
 
   tasks:
     - name: 1. Bat lai phien BGP neighbor toi Route Reflector
       cisco.ios.ios_config:
         parents: "router bgp {{ bgp_as }}"
-        lines: 
+        lines:
+          - "neighbor {{ rr_ip }} remote-as {{ bgp_as }}"
+          - "neighbor {{ rr_ip }} update-source {{ source_intf }}" 
           - "no neighbor {{ rr_ip }} shutdown"
 
-    - name: 2. Cho 5 giay de phien BGP VPNv4 thiet lap lai trang thai Established
+    - name: 2. Chuan hoa cau hinh Address-family VPNv4
+      cisco.ios.ios_config:
+        parents:
+          - "router bgp {{ bgp_as }}"
+          - "address-family vpnv4"
+        lines:
+          - "neighbor {{ rr_ip }} activate"
+          - "neighbor {{ rr_ip }} send-community both"
+
+    - name: 3. Cho 5 giay de phien BGP VPNv4 thiet lap lai trang thai Established
       ansible.builtin.pause:
         seconds: 5
 
-    - name: 3. Kiem tra lai trang thai BGP VPNv4 summary
+    - name: 4. Kiem tra lai trang thai BGP VPNv4 summary
       cisco.ios.ios_command:
         commands:
           - "show bgp vpnv4 unicast all summary"
       register: bgp_output
 
-    - name: 4. In ket qua xac nhan ra man hinh
+    - name: 5. In ket qua xac nhan ra man hinh
       ansible.builtin.debug:
         var: bgp_output.stdout_lines
