@@ -31,18 +31,31 @@ Dự án được phát triển và triển khai dựa trên các công nghệ s
 Kho lưu trữ được tổ chức theo cấu trúc phân cấp rõ ràng như sau:
 
 ```text
-Do-An-Tot-Nghiep-PTIT/
-│
-├── ansible-network-lab-PTIT/       # Chứa các kịch bản tự động hóa và file cấu hình Ansible
-│   ├── host_vars/                  # Biến cấu hình riêng cho từng thiết bị
-│   ├── inventory/                  # Khai báo danh sách thiết bị mạng
-│   ├── playbook/                   # Các file playbook triển khai (L3VPN, v.v.)
-│   └── App.py / webGUI.py          # Mã nguồn giao diện hoặc script điều khiển
-│
-├── configs/                        # Chứa các file cấu hình thô (startup-config) của thiết bị
-│   ├── CE-1.txt                    # Cấu hình Customer Edge
-│   ├── P-1.txt                     # Cấu hình Provider Router
-│   └── ...
-│
-├── Topology.png                    # Sơ đồ thiết kế mạng tổng thể của đồ án
-└── README.md                       # Tài liệu hướng dẫn sử dụng dự án
+do-an-tot-nghiep/
+|
+├── ansible-network-lab-PTIT/
+│   ├── ansible.cfg
+│   ├── inventory/
+│   │   ├── group_vars/                 # Biến cấu hình chung cho các thiết bị
+│   │   │   └── all.yaml
+│   │   ├── host_vars/                  # Biến cấu hình riêng cho từng thiết bị
+│   │   │   └── pe_1.yaml
+│   │   └── hosts.yaml                  # Khai báo danh sách thiết bị mạng
+|   |
+│   ├── playbooks/                      # Chứa các file Playbook
+│   │
+│   ├── rulebooks/                      # Chứa các file Rulebook thêm mới cho Event-Driven Ansible
+│   │  
+│   └── templates/                      # Chứa các file Jinja2 Template
+│      
+├── web-portal/
+│   ├── backend/                        # Sử dụng Ansible làm Backend để gọi đến các Playbook
+│   │   ├── ansible_run.py
+│   │   ├── conflicts.py
+│   │   └── host_vars_io.py
+│   └── frontend/                       # Sử dụng Streamlit làm Frontend để tạo biểu mẫu điền thông tin
+│       ├── api_client.py
+│       ├── app.py
+│       └── validators.py
+├── Topology.png                        # Sơ đồ thiết kế mạng tổng thể của đồ án
+└── README.md                           # Tài liệu hướng dẫn sử dụng dự án
