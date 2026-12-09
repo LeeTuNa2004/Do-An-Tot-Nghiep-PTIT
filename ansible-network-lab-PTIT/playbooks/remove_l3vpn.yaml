@@ -1,0 +1,29 @@
+---
+- name: Thu hoi dich vu L3VPN cho khach hang duoc chi dinh tren PE tuong ung
+  hosts: pe_routers
+  gather_facts: false
+
+  vars:
+    target_customer: ""
+    matched_customer: >-
+      {{
+        (l3vpn_customers | default([])) | selectattr('name', 'equalto', target_customer) | list
+      }}
+
+  tasks:
+    - name: 1. Kiem tra truyen bien khach hang target_customer
+      ansible.builtin.assert:
+        that:
+          - target_customer is defined
+          - target_customer | length > 0
+        fail_msg: "Can phai truyen ten khach hang qua bien target_customer (VD: -e target_customer=Client_A)."
+
+    - name: 2. Go bo giao thuc dinh tuyen, Interface va VRF cua khach hang duoc chi dinh
+      cisco.ios.ios_config:
+        lines: "{{ lookup('template', '../templates/pe_customer_remove.j2').splitlines() }}"
+        save_when: modified
+      loop: "{{ matched_customer }}"
+      loop_control:
+        loop_var: customer
+        label: "Removing {{ customer.name }}"
+      when: matched_customer | length > 0

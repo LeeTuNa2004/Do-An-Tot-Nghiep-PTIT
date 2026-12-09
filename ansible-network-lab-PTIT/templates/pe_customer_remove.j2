@@ -1,0 +1,23 @@
+! --- Thu hoi dich vu cho khach hang: {{ customer.name }} ---
+{% if customer.routing_protocol == 'ospf' %}
+no router ospf {{ customer.customer_ospf_process }} vrf {{ customer.name }}
+!
+{% elif customer.routing_protocol == 'static' %}
+{% for net in customer.customer_networks | default([]) %}
+no ip route vrf {{ customer.name }} {{ net.network }} {{ net.mask }} {{ customer.customer_ce_ip }}
+{% endfor %}
+!
+{% endif %}
+!
+router bgp {{ bgp_as | default(65000) }}
+ no address-family ipv4 vrf {{ customer.name }}
+ exit
+!
+default interface {{ customer.ce_interface }}
+interface {{ customer.ce_interface }}
+ description Unused
+ shutdown
+ exit
+!
+no vrf definition {{ customer.name }}
+!
